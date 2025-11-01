@@ -1,3 +1,4 @@
+import { useAuth } from "@/context/AuthContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
 import { FlatList, Text, TouchableOpacity, View } from "react-native";
@@ -25,13 +26,19 @@ function getAverage(scores: ScoreItem[]) {
 export default function PuntajeScreen() {
   const [scores, setScores] = useState<ScoreItem[]>(INITIAL_SCORES);
   const [selectedId, setSelectedId] = useState<string>("");
+  const { user } = useAuth();
 
   useEffect(() => {
     const loadScores = async () => {
+      if (!user) return;
+
       const loadedScores = await Promise.all(
         INITIAL_SCORES.map(async (item) => {
           try {
-            const storedScore = await AsyncStorage.getItem(`score_${item.id}`);
+            // Cargar puntuación específica del usuario
+            const storedScore = await AsyncStorage.getItem(
+              `score_${user.id}_${item.id}`
+            );
             return {
               ...item,
               puntaje: storedScore ? parseInt(storedScore, 10) : 0,
@@ -45,7 +52,7 @@ export default function PuntajeScreen() {
       setScores(loadedScores);
     };
     loadScores();
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     if (scores.length > 0) {

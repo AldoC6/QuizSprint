@@ -1,27 +1,40 @@
-import { DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import 'react-native-reanimated';
+import { AuthProvider } from "@/context/AuthContext";
+import { useProtectedRoute } from "@/hooks/useProtectedRoute";
+import { DefaultTheme, ThemeProvider } from "@react-navigation/native";
+import { Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import "react-native-reanimated";
 
 export const unstable_settings = {
-  anchor: '(tabs)',
+  anchor: "(tabs)",
 };
 
-export default function RootLayout() {
-
+function RootLayoutNav() {
+  useProtectedRoute();
 
   return (
-    <ThemeProvider value={DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="auth/login/index" options={{ headerShown: false }} />
-        <Stack.Screen name="auth/register/index" options={{ headerShown: false }} />
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="pmbok/index" options={{ headerShown: false }} />
-        <Stack.Screen name="kanban/index" options={{ headerShown: false }} />
-        <Stack.Screen name="scrum/index" options={{ headerShown: false }} />
-        <Stack.Screen name="waterfall/index" options={{ headerShown: false }} />
-      </Stack>
-      <StatusBar style="auto" />
-    </ThemeProvider>
+    <Stack>
+      <Stack.Screen name="auth/login/index" options={{ headerShown: false }} />
+      <Stack.Screen
+        name="auth/register/index"
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="pmbok/index" options={{ headerShown: false }} />
+      <Stack.Screen name="kanban/index" options={{ headerShown: false }} />
+      <Stack.Screen name="scrum/index" options={{ headerShown: false }} />
+      <Stack.Screen name="waterfall/index" options={{ headerShown: false }} />
+    </Stack>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <AuthProvider>
+      <ThemeProvider value={DefaultTheme}>
+        <RootLayoutNav />
+        <StatusBar style="auto" />
+      </ThemeProvider>
+    </AuthProvider>
   );
 }

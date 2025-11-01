@@ -1,3 +1,4 @@
+import { useAuth } from "@/context/AuthContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -31,6 +32,7 @@ export default function QuizTemplate({
   questions,
 }: QuizTemplateProps) {
   const router = useRouter();
+  const { user } = useAuth();
 
   const QUIZ_DURATION = 300;
 
@@ -92,10 +94,15 @@ export default function QuizTemplate({
       const score = (correct / questions.length) * 100;
       const roundedScore = Math.round(score);
 
-      // Guardar el puntaje en AsyncStorage
+      // Guardar el puntaje en AsyncStorage por usuario
       try {
+        if (!user) {
+          console.error("No user logged in");
+          return;
+        }
+
         await AsyncStorage.setItem(
-          `score_${metodology.toLowerCase()}`,
+          `score_${user.id}_${metodology.toLowerCase()}`,
           roundedScore.toString()
         );
       } catch (error) {
@@ -117,7 +124,7 @@ export default function QuizTemplate({
         { cancelable: false }
       );
     },
-    [finished, metodology, questions, answers, router]
+    [finished, metodology, questions, answers, router, user]
   );
 
   useEffect(() => {
