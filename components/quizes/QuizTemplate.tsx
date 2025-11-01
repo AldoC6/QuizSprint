@@ -1,5 +1,6 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, FlatList, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -60,25 +61,6 @@ export default function QuizTemplate({
     };
   }, []);
 
-  useEffect(() => {
-    if (timeLeft === 0 && !finished) {
-      handleFinishQuiz(true);
-    }
-  }, [timeLeft, finished]);
-
-  function calculateScore() {
-    let correct = 0;
-    for (let i = 0; i < questions.length; i++) {
-      const userAns = answers[i];
-      const correctAns = questions[i].correcta;
-      if (userAns !== null && userAns === correctAns) {
-        correct += 1;
-      }
-    }
-    const score = (correct / questions.length) * 100;
-    return Math.round(score);
-  }
-
   function handleSelect(questionIndex: number, optionIndex: number) {
     setAnswers((prev) => {
       const clone = [...prev];
@@ -87,34 +69,62 @@ export default function QuizTemplate({
     });
   }
 
-  // finish quiz (puede ser manual o por timeout)
-  function handleFinishQuiz(timeout = false) {
-    if (finished) return; // ya terminamos, no repitas
-    setFinished(true);
+  const handleFinishQuiz = useCallback(
+    async (timeout = false) => {
+      if (finished) return; // ya terminamos, no repitas
+      setFinished(true);
 
-    // detén el intervalo
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
+      // detén el intervalo
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
 
-    const score = calculateScore();
+      // Calcular score
+      let correct = 0;
+      for (let i = 0; i < questions.length; i++) {
+        const userAns = answers[i];
+        const correctAns = questions[i].correcta;
+        if (userAns !== null && userAns === correctAns) {
+          correct += 1;
+        }
+      }
+      const score = (correct / questions.length) * 100;
+      const roundedScore = Math.round(score);
 
-    Alert.alert(
-      timeout ? "Tiempo agotado" : "Quiz enviado",
-      `Tu puntaje fue ${score}/100`,
-      [
-        {
-          text: "OK",
-          onPress: () => {
-            // navega de vuelta a la lista de quizes
-            router.replace("/(tabs)/home");
+      // Guardar el puntaje en AsyncStorage
+      try {
+        await AsyncStorage.setItem(
+          `score_${metodology.toLowerCase()}`,
+          roundedScore.toString()
+        );
+      } catch (error) {
+        console.error("Error saving score:", error);
+      }
+
+      Alert.alert(
+        timeout ? "Tiempo agotado" : "Quiz enviado",
+        `Tu puntaje fue ${roundedScore}/100`,
+        [
+          {
+            text: "OK",
+            onPress: () => {
+              // navega de vuelta a la lista de quizes
+              router.replace("/(tabs)/home");
+            },
           },
-        },
-      ],
-      { cancelable: false }
-    );
-  }
+        ],
+        { cancelable: false }
+      );
+    },
+    [finished, metodology, questions, answers, router]
+  );
+
+  useEffect(() => {
+    if (timeLeft === 0 && !finished) {
+      handleFinishQuiz(true);
+    }
+  }, [timeLeft, finished, handleFinishQuiz]);
 
   return (
     <SafeAreaView>

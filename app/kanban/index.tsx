@@ -116,7 +116,7 @@ const index = () => {
     <SafeAreaProvider>
       <SafeAreaView style={{ flex: 1, backgroundColor: "#F5F7FA" }}>
         <View>
-          <QuizTemplate metodology="Waterfall" questions={QUESTIONS} />
+          <QuizTemplate metodology="Kanban" questions={QUESTIONS} />
         </View>
       </SafeAreaView>
     </SafeAreaProvider>
