@@ -5,12 +5,26 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import "react-native-reanimated";
 
+import { Audio } from "expo-av";
+import { useEffect } from "react";
+
+
 export const unstable_settings = {
   anchor: "(tabs)",
 };
 
 function RootLayoutNav() {
   useProtectedRoute();
+
+  useEffect(() => {
+    Audio.setAudioModeAsync({
+      allowsRecordingIOS: false,
+      playsInSilentModeIOS: true,
+      staysActiveInBackground: false,
+      shouldDuckAndroid: true,
+      playThroughEarpieceAndroid: false,
+    });
+  }, []);
 
   return (
     <Stack>

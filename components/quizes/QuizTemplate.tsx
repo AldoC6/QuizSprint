@@ -1,9 +1,13 @@
 import { useAuth } from "@/context/AuthContext";
+import { playQuizMusic, stopQuizMusic } from "@/hooks/quizMusic";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+
+import { errorSound, successSound } from "@/constants/sound";
+import { playSound } from "@/hooks/useSound";
 
 // Tipo de pregunta
 export type Question = {
@@ -68,6 +72,17 @@ export default function QuizTemplate({
     };
   }, []);
 
+  useFocusEffect(
+    useCallback(() => {
+      playQuizMusic();   // Música al entrar al quiz
+
+      return () => {
+        stopQuizMusic(); // Se apaga al salir del quiz
+      };
+    }, [])
+  );
+
+
   function handleSelectAnswer(optionIndex: number) {
     if (showFeedback) return; // Ya respondió, no puede cambiar
     setSelectedAnswer(optionIndex);
@@ -76,14 +91,23 @@ export default function QuizTemplate({
   function handleCheckAnswer() {
     if (selectedAnswer === null) return;
 
-    // Guardar la respuesta
+    const isCorrectNow = selectedAnswer === currentQuestion.correcta;
+
+    // Sonidos según el resultado
+    if (isCorrectNow) {
+      playSound(successSound);
+    } else {
+      playSound(errorSound);
+    }
+
+    // Guardar la respuesta del usuario
     setAnswers((prev) => {
       const clone = [...prev];
       clone[currentQuestionIndex] = selectedAnswer;
       return clone;
     });
 
-    // Mostrar feedback
+    // Mostrar el feedback (ya lo tenías)
     setShowFeedback(true);
   }
 
@@ -186,9 +210,8 @@ export default function QuizTemplate({
             <View
               style={{
                 height: "100%",
-                width: `${
-                  ((currentQuestionIndex + 1) / questions.length) * 100
-                }%`,
+                width: `${((currentQuestionIndex + 1) / questions.length) * 100
+                  }%`,
                 backgroundColor: "#58CC02",
               }}
             />
@@ -326,21 +349,21 @@ export default function QuizTemplate({
                         (isCorrectOption && !isCorrect)
                         ? "#58CC02"
                         : isSelected
-                        ? "#FF4B4B"
-                        : "#E5E5E5"
+                          ? "#FF4B4B"
+                          : "#E5E5E5"
                       : isSelected
-                      ? "#5A371C"
-                      : "#E5E5E5",
+                        ? "#5A371C"
+                        : "#E5E5E5",
                     backgroundColor: showFeedback
                       ? (isSelected && isCorrect) ||
                         (isCorrectOption && !isCorrect)
                         ? "#58CC02"
                         : isSelected
-                        ? "#FF4B4B"
-                        : "#FFFFFF"
+                          ? "#FF4B4B"
+                          : "#FFFFFF"
                       : isSelected
-                      ? "#5A371C"
-                      : "#FFFFFF",
+                        ? "#5A371C"
+                        : "#FFFFFF",
                     marginRight: 12,
                     justifyContent: "center",
                     alignItems: "center",
