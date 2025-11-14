@@ -50,6 +50,15 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="study/index"
+        options={{
+          title: "Estudiar",
+          tabBarIcon: () => (
+            <MaterialIcons name="school" size={24} color="black" />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="score/index"
         options={{
           title: "Puntaje",
