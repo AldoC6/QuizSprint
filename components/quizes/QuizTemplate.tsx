@@ -2,7 +2,7 @@ import { useAuth } from "@/context/AuthContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, FlatList, Text, TouchableOpacity, View } from "react-native";
+import { Alert, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 // Tipo de pregunta
@@ -11,6 +11,7 @@ export type Question = {
   texto: string;
   opciones: string[]; // [a, b, c, d]
   correcta: number; // índice de la opción correcta (0-3)
+  explicacion?: string; // explicación de la respuesta correcta
 };
 
 // formatea segundos -> "mm:ss"
@@ -37,17 +38,21 @@ export default function QuizTemplate({
   const QUIZ_DURATION = 300;
 
   const [timeLeft, setTimeLeft] = useState<number>(QUIZ_DURATION);
-
-  const [finished, setFinished] = useState(false);
-
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
+  const [showFeedback, setShowFeedback] = useState(false);
   const [answers, setAnswers] = useState<(number | null)[]>(
     Array(questions.length).fill(null)
   );
+  const [finished, setFinished] = useState(false);
 
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  const currentQuestion = questions[currentQuestionIndex];
+  const isLastQuestion = currentQuestionIndex === questions.length - 1;
+
   useEffect(() => {
-    if (intervalRef.current) return; // evita crear más de un interval
+    if (intervalRef.current) return;
 
     intervalRef.current = setInterval(() => {
       setTimeLeft((curr) => {
@@ -63,20 +68,41 @@ export default function QuizTemplate({
     };
   }, []);
 
-  function handleSelect(questionIndex: number, optionIndex: number) {
+  function handleSelectAnswer(optionIndex: number) {
+    if (showFeedback) return; // Ya respondió, no puede cambiar
+    setSelectedAnswer(optionIndex);
+  }
+
+  function handleCheckAnswer() {
+    if (selectedAnswer === null) return;
+
+    // Guardar la respuesta
     setAnswers((prev) => {
       const clone = [...prev];
-      clone[questionIndex] = optionIndex;
+      clone[currentQuestionIndex] = selectedAnswer;
       return clone;
     });
+
+    // Mostrar feedback
+    setShowFeedback(true);
+  }
+
+  function handleContinue() {
+    if (isLastQuestion) {
+      handleFinishQuiz(false);
+    } else {
+      // Siguiente pregunta
+      setCurrentQuestionIndex((prev) => prev + 1);
+      setSelectedAnswer(null);
+      setShowFeedback(false);
+    }
   }
 
   const handleFinishQuiz = useCallback(
     async (timeout = false) => {
-      if (finished) return; // ya terminamos, no repitas
+      if (finished) return;
       setFinished(true);
 
-      // detén el intervalo
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
         intervalRef.current = null;
@@ -94,7 +120,6 @@ export default function QuizTemplate({
       const score = (correct / questions.length) * 100;
       const roundedScore = Math.round(score);
 
-      // Guardar el puntaje en AsyncStorage por usuario
       try {
         if (!user) {
           console.error("No user logged in");
@@ -110,13 +135,12 @@ export default function QuizTemplate({
       }
 
       Alert.alert(
-        timeout ? "Tiempo agotado" : "Quiz enviado",
-        `Tu puntaje fue ${roundedScore}/100`,
+        timeout ? "Tiempo agotado" : "¡Quiz completado!",
+        `Tu puntaje fue ${roundedScore}/100\n${correct} de ${questions.length} respuestas correctas`,
         [
           {
             text: "OK",
             onPress: () => {
-              // navega de vuelta a la lista de quizes
               router.replace("/(tabs)/home");
             },
           },
@@ -133,139 +157,352 @@ export default function QuizTemplate({
     }
   }, [timeLeft, finished, handleFinishQuiz]);
 
+  const isCorrect = selectedAnswer === currentQuestion.correcta;
+
   return (
-    <SafeAreaView>
-      {/* Header: timer */}
-      <View style={{ paddingHorizontal: 16, marginBottom: 8 }}>
-        <View
-          style={{
-            alignSelf: "center",
-            backgroundColor: "#D9D9D9",
-            borderRadius: 4,
-            paddingHorizontal: 10,
-          }}
-        >
-          <Text
+    <SafeAreaView
+      style={{ flex: 1, backgroundColor: "#FFFFFF" }}
+      edges={["top"]}
+    >
+      {/* Header con progreso y timer */}
+      <View
+        style={{
+          paddingHorizontal: 16,
+          paddingTop: 8,
+          paddingBottom: 12,
+          backgroundColor: "#FFFFFF",
+        }}
+      >
+        {/* Barra de progreso */}
+        <View style={{ marginBottom: 8 }}>
+          <View
             style={{
-              fontSize: 14,
-              fontWeight: "600",
-              color: "#000",
+              height: 10,
+              backgroundColor: "#E5E5E5",
+              borderRadius: 10,
+              overflow: "hidden",
             }}
           >
-            Tiempo restante: {formatTime(timeLeft)}
+            <View
+              style={{
+                height: "100%",
+                width: `${
+                  ((currentQuestionIndex + 1) / questions.length) * 100
+                }%`,
+                backgroundColor: "#58CC02",
+              }}
+            />
+          </View>
+          <Text
+            style={{
+              fontSize: 11,
+              color: "#777",
+              textAlign: "center",
+              marginTop: 4,
+            }}
+          >
+            Pregunta {currentQuestionIndex + 1} de {questions.length}
+          </Text>
+        </View>
+
+        {/* Timer y Metodología en fila */}
+        <View
+          style={{
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          <View style={{ flex: 1 }} />
+          <View
+            style={{
+              backgroundColor: "#FFE6E6",
+              borderRadius: 16,
+              paddingHorizontal: 12,
+              paddingVertical: 4,
+            }}
+          >
+            <Text
+              style={{
+                fontSize: 13,
+                fontWeight: "700",
+                color: "#FF4B4B",
+              }}
+            >
+              {formatTime(timeLeft)}
+            </Text>
+          </View>
+          <Text
+            style={{
+              flex: 1,
+              fontSize: 12,
+              fontWeight: "600",
+              color: "#5A371C",
+              textAlign: "right",
+            }}
+          >
+            {metodology}
           </Text>
         </View>
       </View>
 
-      {/* Título */}
-      <Text
-        style={{
-          fontSize: 20,
-          fontWeight: "700",
-          color: "#000",
-          textAlign: "center",
-          marginBottom: 16,
+      {/* Contenido scrollable */}
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 20,
+          paddingBottom: 120,
         }}
+        showsVerticalScrollIndicator={false}
       >
-        Metodología {metodology}
-      </Text>
-
-      <View
-        style={{
-          height: "95%",
-        }}
-      >
-        {/* Preguntas */}
-        <FlatList
-          data={questions}
-          keyExtractor={(q) => q.id.toString()}
-          contentContainerStyle={{
-            paddingHorizontal: 16,
-            paddingBottom: 24,
+        <Text
+          style={{
+            fontSize: 20,
+            fontWeight: "700",
+            color: "#3C3C3C",
+            marginBottom: 24,
+            lineHeight: 28,
           }}
-          renderItem={({ item, index }) => (
-            <View style={{ marginBottom: 24 }}>
-              {/* enunciado */}
-              <Text
-                style={{
-                  fontSize: 16,
-                  fontWeight: "600",
-                  color: "#000",
-                  marginBottom: 8,
-                }}
-              >
-                {index + 1}.- {item.texto}
-              </Text>
+        >
+          {currentQuestion.texto}
+        </Text>
 
-              {/* opciones */}
-              {item.opciones.map((opcion, opcionIndex) => {
-                const isSelected = answers[index] === opcionIndex;
+        {/* Opciones */}
+        <View style={{ marginBottom: 20 }}>
+          {currentQuestion.opciones.map((opcion, index) => {
+            const isSelected = selectedAnswer === index;
+            const isCorrectOption = index === currentQuestion.correcta;
 
-                return (
-                  <TouchableOpacity
-                    key={opcionIndex}
-                    activeOpacity={0.7}
-                    onPress={() => handleSelect(index, opcionIndex)}
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "flex-start",
-                      marginBottom: 6,
-                      backgroundColor: isSelected ? "#EEE" : "transparent",
-                      borderRadius: 4,
-                      paddingVertical: 4,
-                      paddingHorizontal: 4,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        fontSize: 15,
-                        fontWeight: "500",
-                        color: "#000",
-                        marginRight: 6,
-                      }}
-                    >
-                      {String.fromCharCode(97 + opcionIndex)})
-                      {/* a), b), ... */}
-                    </Text>
-                    <Text
-                      style={{
-                        fontSize: 15,
-                        color: "#000",
-                        flexShrink: 1,
-                      }}
-                    >
-                      {opcion}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          )}
-          ListFooterComponent={
-            <View style={{ marginTop: 8, marginBottom: 40 }}>
+            let borderColor = "#E5E5E5";
+            let backgroundColor = "#FFFFFF";
+            let borderWidth = 2;
+
+            if (showFeedback) {
+              if (isSelected && isCorrect) {
+                // Usuario seleccionó correctamente
+                borderColor = "#58CC02";
+                backgroundColor = "#DFF5D0";
+              } else if (isSelected && !isCorrect) {
+                // Usuario seleccionó incorrectamente
+                borderColor = "#FF4B4B";
+                backgroundColor = "#FFE6E6";
+              } else if (isCorrectOption && !isCorrect) {
+                // Mostrar la correcta si el usuario falló
+                borderColor = "#58CC02";
+                backgroundColor = "#F7FFF3";
+              }
+            } else if (isSelected) {
+              borderColor = "#5A371C";
+              backgroundColor = "#F5F0EB";
+            }
+
+            return (
               <TouchableOpacity
+                key={index}
                 activeOpacity={0.8}
+                onPress={() => handleSelectAnswer(index)}
+                disabled={showFeedback}
                 style={{
-                  backgroundColor: "#5A371C",
-                  borderRadius: 24,
-                  paddingVertical: 12,
+                  borderWidth: borderWidth,
+                  borderColor: borderColor,
+                  backgroundColor: backgroundColor,
+                  borderRadius: 16,
+                  padding: 16,
+                  marginBottom: 12,
+                  flexDirection: "row",
                   alignItems: "center",
                 }}
-                onPress={() => handleFinishQuiz(false)}
               >
-                <Text
+                {/* Indicador visual */}
+                <View
                   style={{
-                    color: "#FFFFFF",
-                    fontWeight: "600",
-                    fontSize: 16,
+                    width: 32,
+                    height: 32,
+                    borderRadius: 16,
+                    borderWidth: 2,
+                    borderColor: showFeedback
+                      ? (isSelected && isCorrect) ||
+                        (isCorrectOption && !isCorrect)
+                        ? "#58CC02"
+                        : isSelected
+                        ? "#FF4B4B"
+                        : "#E5E5E5"
+                      : isSelected
+                      ? "#5A371C"
+                      : "#E5E5E5",
+                    backgroundColor: showFeedback
+                      ? (isSelected && isCorrect) ||
+                        (isCorrectOption && !isCorrect)
+                        ? "#58CC02"
+                        : isSelected
+                        ? "#FF4B4B"
+                        : "#FFFFFF"
+                      : isSelected
+                      ? "#5A371C"
+                      : "#FFFFFF",
+                    marginRight: 12,
+                    justifyContent: "center",
+                    alignItems: "center",
                   }}
                 >
-                  Enviar quiz
+                  {showFeedback &&
+                    ((isSelected && isCorrect) ||
+                      (isCorrectOption && !isCorrect)) && (
+                      <Text
+                        style={{
+                          color: "#FFFFFF",
+                          fontSize: 18,
+                          fontWeight: "700",
+                        }}
+                      >
+                        ✓
+                      </Text>
+                    )}
+                  {showFeedback && isSelected && !isCorrect && (
+                    <Text
+                      style={{
+                        color: "#FFFFFF",
+                        fontSize: 18,
+                        fontWeight: "700",
+                      }}
+                    >
+                      ✗
+                    </Text>
+                  )}
+                  {!showFeedback && (
+                    <Text
+                      style={{
+                        color: isSelected ? "#FFFFFF" : "#777",
+                        fontSize: 16,
+                        fontWeight: "600",
+                      }}
+                    >
+                      {String.fromCharCode(65 + index)}
+                    </Text>
+                  )}
+                </View>
+
+                {/* Texto de la opción */}
+                <Text
+                  style={{
+                    flex: 1,
+                    fontSize: 16,
+                    color: "#000",
+                    fontWeight: "500",
+                  }}
+                >
+                  {opcion}
                 </Text>
               </TouchableOpacity>
-            </View>
-          }
-        />
+            );
+          })}
+        </View>
+
+        {/* Panel de feedback */}
+        {showFeedback && (
+          <View
+            style={{
+              backgroundColor: isCorrect ? "#DFF5D0" : "#FFE6E6",
+              borderRadius: 16,
+              padding: 16,
+              marginBottom: 20,
+              borderLeftWidth: 4,
+              borderLeftColor: isCorrect ? "#58CC02" : "#FF4B4B",
+            }}
+          >
+            <Text
+              style={{
+                fontSize: 18,
+                fontWeight: "700",
+                color: isCorrect ? "#58CC02" : "#FF4B4B",
+                marginBottom: 8,
+              }}
+            >
+              {isCorrect ? "¡Correcto!" : "Incorrecto"}
+            </Text>
+            {currentQuestion.explicacion && (
+              <Text
+                style={{
+                  fontSize: 14,
+                  color: "#333",
+                  lineHeight: 20,
+                }}
+              >
+                {currentQuestion.explicacion}
+              </Text>
+            )}
+            {!currentQuestion.explicacion && !isCorrect && (
+              <Text
+                style={{
+                  fontSize: 14,
+                  color: "#333",
+                  lineHeight: 20,
+                }}
+              >
+                La respuesta correcta es:{" "}
+                {currentQuestion.opciones[currentQuestion.correcta]}
+              </Text>
+            )}
+          </View>
+        )}
+      </ScrollView>
+
+      {/* Botón inferior */}
+      <View
+        style={{
+          paddingHorizontal: 20,
+          paddingBottom: 20,
+          paddingTop: 10,
+          backgroundColor: "#FFFFFF",
+          borderTopWidth: 1,
+          borderTopColor: "#E5E5E5",
+        }}
+      >
+        {!showFeedback ? (
+          <TouchableOpacity
+            activeOpacity={0.8}
+            disabled={selectedAnswer === null}
+            style={{
+              backgroundColor: selectedAnswer === null ? "#E5E5E5" : "#5A371C",
+              borderRadius: 16,
+              paddingVertical: 16,
+              alignItems: "center",
+            }}
+            onPress={handleCheckAnswer}
+          >
+            <Text
+              style={{
+                color: selectedAnswer === null ? "#999" : "#FFFFFF",
+                fontWeight: "700",
+                fontSize: 16,
+              }}
+            >
+              VERIFICAR
+            </Text>
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity
+            activeOpacity={0.8}
+            style={{
+              backgroundColor: isCorrect ? "#58CC02" : "#5A371C",
+              borderRadius: 16,
+              paddingVertical: 16,
+              alignItems: "center",
+            }}
+            onPress={handleContinue}
+          >
+            <Text
+              style={{
+                color: "#FFFFFF",
+                fontWeight: "700",
+                fontSize: 16,
+              }}
+            >
+              {isLastQuestion ? "FINALIZAR" : "CONTINUAR"}
+            </Text>
+          </TouchableOpacity>
+        )}
       </View>
     </SafeAreaView>
   );

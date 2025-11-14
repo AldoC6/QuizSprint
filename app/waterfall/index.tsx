@@ -1,7 +1,6 @@
 import QuizTemplate, { type Question } from "@/components/quizes/QuizTemplate";
 import React from "react";
-import { View } from "react-native";
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
 const QUESTIONS: Question[] = [
   {
@@ -14,6 +13,8 @@ const QUESTIONS: Question[] = [
       "Centrado en usuarios",
     ],
     correcta: 1,
+    explicacion:
+      "El modelo Waterfall se caracteriza por ser secuencial y rígido, donde cada fase debe completarse antes de pasar a la siguiente, sin posibilidad de retroceso fácil.",
   },
   {
     id: 2,
@@ -25,6 +26,8 @@ const QUESTIONS: Question[] = [
       "Pruebas",
     ],
     correcta: 2,
+    explicacion:
+      "La primera fase del modelo Waterfall es el análisis de requerimientos, donde se documentan todas las necesidades del sistema antes de comenzar el diseño.",
   },
   {
     id: 3,
@@ -36,6 +39,8 @@ const QUESTIONS: Question[] = [
       "No afecta al proyecto",
     ],
     correcta: 1,
+    explicacion:
+      "En Waterfall, corregir errores en fases posteriores es costoso y difícil porque requiere volver atrás en el proceso secuencial, lo que puede implicar rehacer trabajo de múltiples fases.",
   },
   {
     id: 4,
@@ -47,6 +52,8 @@ const QUESTIONS: Question[] = [
       "No usa diagramas",
     ],
     correcta: 1,
+    explicacion:
+      "La principal desventaja de Waterfall es su falta de flexibilidad ante cambios. Una vez que se avanza en las fases, modificar requisitos o diseño es muy costoso y complicado.",
   },
   {
     id: 5,
@@ -58,6 +65,8 @@ const QUESTIONS: Question[] = [
       "Durante la planificación",
     ],
     correcta: 2,
+    explicacion:
+      "Las pruebas se realizan después de la codificación, como una fase específica y separada. Esto contrasta con metodologías ágiles donde las pruebas son continuas.",
   },
   {
     id: 6,
@@ -69,6 +78,8 @@ const QUESTIONS: Question[] = [
       "Acta de constitución",
     ],
     correcta: 1,
+    explicacion:
+      "El Documento de Especificación de Requerimientos del Software (SRS) guía toda la ejecución en Waterfall, definiendo detalladamente todos los requisitos funcionales y no funcionales.",
   },
   {
     id: 7,
@@ -80,6 +91,8 @@ const QUESTIONS: Question[] = [
       "En entornos ágiles",
     ],
     correcta: 0,
+    explicacion:
+      "Waterfall funciona mejor con proyectos que tienen requisitos bien definidos y estables desde el inicio, donde es poco probable que cambien durante el desarrollo.",
   },
   {
     id: 8,
@@ -91,6 +104,8 @@ const QUESTIONS: Question[] = [
       "Product Backlog",
     ],
     correcta: 1,
+    explicacion:
+      "El Diagrama de Gantt es la herramienta más común en Waterfall para planificar y visualizar el cronograma del proyecto, mostrando las fases secuenciales y sus duraciones.",
   },
   {
     id: 9,
@@ -103,6 +118,8 @@ const QUESTIONS: Question[] = [
       "Adaptación continua",
     ],
     correcta: 2,
+    explicacion:
+      "Un principio clave de Waterfall es completar cada fase completamente antes de continuar con la siguiente. No se puede avanzar hasta validar y cerrar la fase actual.",
   },
   {
     id: 10,
@@ -114,17 +131,15 @@ const QUESTIONS: Question[] = [
       "Mantenimiento",
     ],
     correcta: 0,
+    explicacion:
+      "Después del diseño viene la fase de implementación o codificación, donde se desarrolla el software según las especificaciones definidas en la fase de diseño.",
   },
 ];
 
 const index = () => {
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={{ flex: 1, backgroundColor: "#F5F7FA" }}>
-        <View>
-          <QuizTemplate metodology="Waterfall" questions={QUESTIONS} />
-        </View>
-      </SafeAreaView>
+      <QuizTemplate metodology="Waterfall" questions={QUESTIONS} />
     </SafeAreaProvider>
   );
 };
